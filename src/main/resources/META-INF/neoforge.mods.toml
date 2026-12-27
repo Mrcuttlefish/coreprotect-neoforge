@@ -1,13 +1,13 @@
 modLoader = "javafml"
 loaderVersion = "[4,)"
 license = "Artistic-2.0"
-issueTrackerURL = "https://github.com/Mrcuttlefish/coreprotect/issues"
+issueTrackerURL = "https://github.com/Mrcuttlefish/coreprotect-neoforge/issues"
 
 [[mods]]
 modId = "coreprotect_neoforge"
 version = "${version}"
 displayName = "CoreProtect for NeoForge (Unofficial)"
-displayURL = "https://github.com/Mrcuttlefish/coreprotect"
+displayURL = "https://github.com/Mrcuttlefish/coreprotect-neoforge"
 authors = "Based on CoreProtect by Intelli; NeoForge port by CuttleCorp"
 description = '''Block, container and entity logging with rollback for modded servers. An unofficial modified version of CoreProtect; not affiliated with or supported by its authors.'''
 displayTest = "IGNORE_ALL_VERSION"
