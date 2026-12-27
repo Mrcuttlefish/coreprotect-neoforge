@@ -1,206 +1,129 @@
-![CoreProtect](https://userfolio.com/uploads/coreprotect-banner-v19.png)
+# CoreProtect for NeoForge 1.21.1 (unofficial)
 
-[![Artistic License 2.0](https://img.shields.io/github/license/PlayPro/CoreProtect?&logo=github)](https://github.com/PlayPro/CoreProtect/blob/master/LICENSE)
-[![GitHub Workflows](https://github.com/PlayPro/CoreProtect/actions/workflows/build.yml/badge.svg)](https://github.com/PlayPro/CoreProtect/actions)
-[![Netlify Status](https://img.shields.io/netlify/c1d26a0f-65c5-4e4b-95d7-e08af671ab67)](https://app.netlify.com/sites/coreprotect/deploys)
-[![CodeFactor](https://www.codefactor.io/repository/github/playpro/coreprotect/badge)](https://www.codefactor.io/repository/github/playpro/coreprotect)
-[![Join us on Discord](https://img.shields.io/discord/348680641560313868.svg?label=&logo=discord&logoColor=ffffff&color=7389D8&labelColor=6A7EC2)](https://discord.gg/b4DZ4jy)
+A modified version of [CoreProtect](https://github.com/PlayPro/CoreProtect) for modded servers. It logs who changed what and rolls it back, with the same `/co` commands. It is not made or supported by CoreProtect's authors; report problems to this fork.
 
-# CoreProtect
+Server-side only. It adds no blocks, items or network packets, so players do not need it.
 
-CoreProtect is a fast, efficient data logging and anti-griefing tool. Inspect, lookup, rollback, and restore any amount of damage without impacting your server performance.
+## Install
 
-CoreProtect is the [#1 anti-griefing plugin](https://bstats.org/plugin/bukkit/CoreProtect), and has been actively developed since early 2012.
+1. Put the jar in the server's `mods` folder and start the server.
+2. Adjust `config/coreprotect_neoforge-common.toml` if you like.
 
-| Quick Links |  |
+### Database
+
+| `database-type` | |
 | --- | --- |
-| CoreProtect Discord: | [discord.gg/b4DZ4jy](https://discord.gg/b4DZ4jy) |
-| CoreProtect Patreon: | [patreon.com/coreprotect](https://www.patreon.com/coreprotect) |
-| CoreProtect Documentation: | [docs.coreprotect.net](https://docs.coreprotect.net) |
-| Downloads for MC 1.14 - 26.4: | [coreprotect.net/latest](https://coreprotect.net/latest/) |
-| Downloads for MC 1.8 - 1.12: | [coreprotect.net/legacy](https://coreprotect.net/legacy/) |
-| Downloads for Fabric: | [coreprotect.net/fabric](https://coreprotect.net/fabric) |
-| Downloads for Hytale: | [coreprotect.net/hytale](https://coreprotect.net/hytale) |
+| `duckdb` (default) | One file, `<world>/coreprotect/database.duckdb`. No setup, and by far the smallest. |
+| `sqlite` | One file. Used automatically if DuckDB cannot run on the machine. |
+| `mysql` | Your own MySQL or MariaDB server. |
 
-## API
+Measured with 3 million typical rows on a 2-core machine:
 
-### [API Documentation](https://docs.coreprotect.net/api/)
+| | Size | Writing | Inspect a block | Radius 10, one day |
+| --- | --- | --- | --- | --- |
+| DuckDB | 30 MB | 172,000 rows/s | 4 ms | 1 ms |
+| SQLite | 323 MB | 83,000 rows/s | 0.1 ms | 23 ms |
+| MariaDB | 468 MB | 70,000 rows/s | 0.4 ms | 17 ms |
 
-### Dependency Information
+DuckDB has no index, so inspecting a single block takes longer as the history grows. Lookups never run on the server thread.
 
-Maven:
+The mod contains DuckDB for 64-bit Intel/AMD Linux. On other systems it downloads the matching build (15 to 25 MB, checksum verified) from Maven Central on first start.
 
-```xml
-<repository>
-    <id>playpro-repo</id>
-    <url>https://maven.playpro.com</url>
-</repository>
-```
+`/co migrate-db <duckdb|sqlite|mysql>` in the server console copies the whole history to another database and switches to it while the server keeps running. The target must be empty. Upgrading from version 1.0.0 copies an existing SQLite history to DuckDB on the first start.
 
-```xml
-<dependency>
-    <groupId>net.coreprotect</groupId>
-    <artifactId>coreprotect</artifactId>
-    <version>25.0</version>
-    <scope>provided</scope>
-</dependency>
-```
+If you use MySQL/MariaDB, give it its own database or keep the default `cpneo_` prefix. The table layout differs from the Paper plugin's: **do not point it at a Paper server's CoreProtect tables.**
 
-## Donation Keys
+It can only know about changes made after it was installed. Machines placed before that show up as, for example, `#create:mechanical_drill` instead of a player.
 
-To support the project and obtain a donation key, visit [coreprotect.net/donate](https://coreprotect.net/donate/).
+## Commands
 
-## Other Plugins
+| Command | |
+| --- | --- |
+| `/co i` | Inspector. Left-click: who placed, broke or edited this block. Right-click: who used it and moved its items, or what used to be next to it. Sneak and right-click: what machines moved. |
+| `/co l <params>`, `/co l <page>`, `/co near` | Look things up. Click a location to teleport. |
+| `/co rb <params>`, `/co rs <params>`, `/co undo` | Roll back, restore, undo the last one. |
+| `/co rb ... #preview`, then `/co apply` or `/co cancel` | Show the result to you alone first. |
+| `/co purge t:30d [#optimize]` | Delete old data. |
+| `/co migrate-db <type>` | Switch databases and keep the history (console only). |
+| `/co status`, `/co reload` | |
 
-* DarkerNights: [spigotmc.org/resources/darkernights.87814](https://www.spigotmc.org/resources/darkernights.87814/)
-* TransitTubes: [patreon.com/posts/75731668](https://www.patreon.com/posts/75731668)
+| Parameter | Examples |
+| --- | --- |
+| `u:` | `u:Steve`, `u:#creeper`, `u:#create:mechanical_drill` |
+| `t:` | `t:2h`, `t:5d12h`, `t:1h-2h` |
+| `r:` | `r:10`, `r:20x5x20`, `r:#global`, `r:#world_nether`, `r:#ship` (the ship you look at or stand on) |
+| `a:` | `block` `modify` `click` `container` `automation` `inventory` `item` `curio` `kill` `spawn` `entity` `chat` `command` `sign` `session`; `+`/`-` as in the Paper plugin |
+| `i:` `e:` | `i:chest`, `i:create:shaft`, `i:create:*`, `e:minecraft:dirt` |
 
-## Video Tutorial
+Permissions are the Paper plugin's: `coreprotect.inspect`, `.lookup`, `.rollback`, `.restore`, `.teleport`, `.purge`, `.reload`, `.status`, `.help`. Operators (level 3+) have all of them. LuckPerms is asked directly, so this also works with its NeoForge permission handler switched off.
 
-[![CoreProtect video tutorial](https://www.userfolio.com/uploads/coreprotect-video-tutorial.png)](https://youtu.be/JwijCiueZ3Y)
+## How it covers mods it has never heard of
 
-## Core Features
+* **Blocks:** hooked in the one method that every block change in a loaded chunk passes through. The full block state and all block entity data are saved.
+* **Items:** a block's storage is compared before and after each action a player takes, and so is any open menu. This works for anything that exposes a vanilla container or a NeoForge item handler, and falls back to the menu's slots.
+* **Who did it:** the mod keeps track of what the server is working on: a player's packet (vanilla or any mod's), a machine, an entity, a fluid. Machines, TNT, projectiles and contraptions remember which player they belong to and are logged as `Steve (create:deployer)`.
 
-* Fast, efficient data logging.
-* Rollbacks and restores with lag-free processing.
-* Multi-threaded to ensure server performance is never impacted.
-* No configuration required. Install the plugin, and you're good to go.
-* Embedded DuckDB columnar storage by default, with optional ClickHouse, SQLite, and MySQL support.
-* Supports Bukkit, Spigot, Paper, Folia, MultiPaper, and more.
-* Permission system support and advanced lookup permissions.
-* Easy-to-use commands and inspector.
-* Advanced lookup filters and operation limits by radius, world, or WorldEdit selection.
-* Paginated results with clickable pagination.
-* Preview rollbacks and restores, and undo rollbacks by restoring the same data.
-* Rollback or restore specific users, multiple users, or global activity.
-* Inventory rollback support.
-* Purge old data by time, world, and block type.
-* Multi-world support.
-* Configurable global and per-world logging settings.
-* Safe default parameters.
-* Include or exclude specific blocks, items, entities, or users, plus logging blacklists.
-* WorldEdit and supported FAWE logging.
-* Enhanced item lookup tooltips.
-* Localization and translation support.
-* Automatic update checking and error reporting.
-* Developer and networking API support.
-* *...and much more!*
+Mods with extra handling:
 
-## What does it log?
+* **Create:** contraptions and pistons move blocks rather than break them, so moving is not logged as damage. What drills, saws, deployers and other machines destroy or place is.
+* **Create Aeronautics / Sable:** each ship has its own history in its own coordinates. It follows blocks from the ground onto a ship, when a ship splits, and back to the ground, turned or not. A ship that was completely destroyed is recreated where it was.
+* **Sophisticated Backpacks:** the contents are saved with the broken backpack. A rollback restores them and takes the same items out of the stolen one, which would otherwise stay linked to the original.
+* **Curios:** items put on and taken off are logged, and inventory rollbacks look in Curios slots too.
 
-### Blocks and World Changes
+## Automation
 
-* Blocks placed or broken by players.
-* Natural block breakage, such as attached blocks breaking when their support is removed.
-* Block movement, including falling sand, gravel, and piston movement.
-* Water and lava placement, removal, and flow.
-* Liquid tracking, associating flowing liquids with the player who placed the source.
-* Fire ignition from flint and steel or fire charges, block burning, and fire fade.
-* Optional natural fire extinguishing.
-* TNT, Creeper, Ghast, and other explosions, plus primed TNT removal.
-* Entities changing blocks, including Endermen, Ender Dragons, and zombies breaking doors.
-* Leaf decay.
-* Tree growth linked back to the player who planted the sapling.
-* Mushroom, vine, amethyst, chorus, and bamboo growth.
-* Sculk spread from sculk catalysts.
-* Nether portal and other natural portal generation.
-* Crops trampled by players and turtle eggs trampled by players or entities.
-* Snow generated by snow golems.
-* Liquid-formed blocks such as obsidian, cobblestone, and concrete.
-* Flowers placed in flower pots.
-* Dragon egg teleportation.
-* Suspicious sand and gravel brushing or destruction.
-* Custom blocks, such as CraftEngine blocks.
+Items that hoppers, funnels, chutes, pipes and other machines move in or out of storage are logged to whoever placed the machine: `Steve (hopper) removed x40 diamond`.
 
-### Containers, Inventories, and Items
+* Moves are added up per machine and written every 5 minutes (`automation-interval`), or at once when someone runs a lookup or a rollback. A farm costs a few rows per interval however fast it runs, and items that only pass through cost none.
+* They are kept apart from what players do by hand: use `a:automation`, or sneak and right-click with the inspector.
+* **A rollback leaves them alone unless you add `a:automation`**, and tells you how many it skipped. Otherwise rolling back a griefer would also reverse every farm in range and duplicate its output.
+* Blocks that work on their own contents (furnaces, basins and the like) and hoppers themselves are not treated as storage.
+* Storage with more than 128 slots, such as big vaults, is compared every few seconds instead of on every move. If several players' machines share one, those moves are logged as `#automation`.
+* Turning `automation` on needs a restart to pick up machines that are already running.
 
-* Items taken from or placed into vanilla or supported third-party containers.
-* Hopper, dropper, and dispenser transactions, including container transfers.
-* Player inventory transactions, including items dropped, thrown, shot, or picked up.
-* Items broken, created, destroyed, deposited, or withdrawn by players.
-* Items placed on campfires and lectern book transactions.
-* Chiseled bookshelf, decorated pot, and shelf inventory transactions.
-* Copper Golem chest and jukebox transactions, plus crafter slot changes.
-* Bundle actions through the `#bundle` tag.
-* Items crafted or traded with villagers.
-* Allay item exchanges.
-* Paintings and item frames.
+## Performance
 
-### Entities and Player Activity
+Measured on the Modded Hollow 1.0.11 server (about 215 mods, 2 cores); a tick has 50 ms:
 
-* Entity deaths and detailed death reasons.
-* Player-caused entity kills, including animals and monsters.
-* Armor stands and End Crystals.
-* Villagers killed by lightning, gossip data, and job-site memories.
-* Thrown eggs, snowballs, potions, ender pearls, tridents, and wind charges.
-* Player interactions with doors, buttons, levers, containers, bookshelves, and jukeboxes.
-* Sign text, color, glow, wax, and modern double-sided signs.
-* Player chat messages and commands.
-* Player sessions including logins and logouts, player deaths, and username changes.
-* Skull skin texture data on Paper servers and custom skull textures.
-* WorldEdit changes and supported FAWE clipboard pastes.
-* *...and more!*
+| | Logging off | Logging on | Plus automation |
+| --- | --- | --- | --- |
+| Idle | 3.5 ms | 3.4 ms | 3.3 ms |
+| 1500 busy hoppers | 3.3 ms | 3.4 ms | 3.7 ms |
+| 500 busy Create chutes | 8.5 ms | 8.7 ms | 8.6 ms |
+| 400 cows | 15.1 ms | 15.7 ms | 16.4 ms |
+| 100 TNT at once, worst tick | 417 ms | 502 ms | |
 
-## How to use the inspector
+Differences under about 1 ms are within the noise of the measurement. All database work happens on a separate low-priority thread.
 
-Once you have the inspector enabled with `/core inspect` or `/co i`, you can do the following:
+## Limits
 
-* Left-click a block to see who placed that block.
-* Right-click a block to see what adjacent block was removed.
-* Right-click while placing a block in a location to see what block was removed at that location.
-* Right-click while placing a block in another block to see who placed it. For example, place dirt in water to see who placed the water.
-* Right-click a door, button, lever, container, or similar block to see who last used it.
+* Blocks carried off *as* a contraption are noted ("set 40 blocks in motion"), not rolled back.
+* If a ship was split in two, its missing blocks can be restored, but the halves stay separate ships.
+* Things a mod stores outside the block or item cannot be brought back by restoring the block: a broken waystone returns under a new id and has to be activated again, and networked storage such as AE2 comes back per drive, not per network.
+* Items that a machine takes from an item entity, a contraption or a moving train are not logged.
+* A rollback restores what was destroyed even if the drops were picked up. Use `a:inventory` as well to take the loot back from a player who is online.
+* If something else was built in a spot since, it is left alone. `#force` overwrites it.
+* Not included from the Paper plugin: ClickHouse, WorldEdit selections (`r:#we`; edits themselves are logged), `f:` filters, the menu UI and the developer API.
 
-## A Few Reviews
+## How this differs from the original
 
-* *"It's easy to use and lightning fast when it comes to rollbacks."*
-* *"I've been running a MC server since before Bukkit, so I've used just about every block logger out there. CoreProtect is the best and the fastest."*
-* *"Go with CoreProtect. It's fast, updated frequently, and logs WorldEdit."*
-* *"Overall it felt more natural, simpler, and much faster to use CoreProtect than Prism, which just doesn't compare."*
-* *"CoreProtect brings complex logging and rollbacks, whilst at the same time keeping a low profile."*
-* *Featured on [Linus Tech Tips](https://www.userfolio.com/uploads/coreprotect-linus.png).*
+This repository started as a fork of [PlayPro/CoreProtect](https://github.com/PlayPro/CoreProtect) at commit `060d4da` and is now a NeoForge mod only. The Paper/Bukkit plugin, its documentation and its build files were removed; they are still in the git history.
 
-## Useful Links
+* **Kept from CoreProtect:** the translations in `lang/`, and the language, text and time-parsing classes in `net.coreprotect.language`, `net.coreprotect.utility` and `net.coreprotect.command.parser`. Their only change is that they no longer use Bukkit's `ChatColor`; `StringUtils` was reduced to the one method they need.
+* **New:** everything in `net.coreprotect.neoforge`, and the tests in `src/itest`.
 
-**Documentation**  
-https://docs.coreprotect.net
+CoreProtect is by Intelli and its contributors. This version is not a product of theirs and carries a different name for that reason. The licence is the same: [Artistic License 2.0](LICENSE). Bundled database drivers: DuckDB JDBC (MIT), SQLite JDBC (Apache 2.0) and MariaDB Connector/J (LGPL 2.1).
 
-**Commands**  
-https://docs.coreprotect.net/commands/
+## Building
 
-**Permissions**  
-https://docs.coreprotect.net/permissions/
+`./gradlew build` with Java 21. The jar is in `build/libs`.
 
-**API Documentation**  
-https://docs.coreprotect.net/api/
+## Testing
 
-**Feedback & Support**  
-https://github.com/PlayPro/CoreProtect/issues
+`src/itest` is a second mod that joins two fake players, griefs a real server in every way described above, rolls it back and checks the result, including every storage block of every installed mod.
 
-**Discord**  
-Join us on Discord: https://discord.gg/b4DZ4jy
+1. `./gradlew build itestJar`
+2. Put both jars and the mods you want to test in the `mods` folder of a **throwaway** NeoForge server with `level-type=minecraft\:flat` and `online-mode=false`, without LuckPerms (it needs real logins).
+3. Start it. Results are printed as `[ITEST]` lines and the server stops by itself. Start it again with `ITEST_PHASE=2` set to check what survives a restart.
 
-**Donate**  
-Enjoy using CoreProtect and want to show your support? [Join our Patreon!](https://www.patreon.com/coreprotect)
-
-**Sponsors**  
-Thanks to [HostHorde](https://www.hosthorde.com) for sponsoring CoreProtect!
-
-## Bug Reports
-
-For any bug reports, please submit a ticket here:  
-https://github.com/PlayPro/CoreProtect/issues
-
-Thanks for your support!
-
-## bStats
-
-[![bStats Graph Data](https://bstats.org/signatures/bukkit/CoreProtect.svg)](https://bstats.org/plugin/bukkit/CoreProtect)
-
-## Contributing
-
-CoreProtect is an open source project, and gladly accepts community contributions.
-
-If you'd like to contribute, please read our contributing guidelines here: [CONTRIBUTING.md](CONTRIBUTING.md)
-
-[![Contributor Covenant](https://img.shields.io/badge/Contributor%20Covenant-2.0-4baaaa.svg)](CONTRIBUTING.md#code-of-conduct)
+`ITEST_BENCH=1` adds the lag benchmark, `ITEST_STORAGE=1` the database comparison, `ITEST_ONLY=<part of a name>` runs only matching scenarios.

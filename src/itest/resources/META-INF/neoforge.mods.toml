@@ -1,0 +1,7 @@
+modLoader = "javafml"
+loaderVersion = "[4,)"
+license = "Artistic-2.0"
+[[mods]]
+modId = "coreprotect_itest"
+version = "1"
+displayName = "CoreProtect integration tests"

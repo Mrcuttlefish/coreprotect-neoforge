@@ -1,0 +1,69 @@
+plugins {
+    id 'java'
+    id 'net.neoforged.moddev' version '2.0.152'
+}
+
+group = 'net.coreprotect'
+version = mod_version
+base { archivesName = "coreprotect-neoforge-${minecraft_version}" }
+java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+
+repositories {
+    exclusiveContent {
+        forRepository { maven { url = 'https://api.modrinth.com/maven' } }
+        filter { includeGroup 'maven.modrinth' }
+    }
+    mavenCentral()
+}
+
+// A second mod that drives a real server through griefing scenarios. See README.md, "Testing".
+sourceSets { itest { compileClasspath += main.output } }
+
+neoForge {
+    version = neo_version
+    mods { coreprotect_neoforge { sourceSet sourceSets.main } }
+    addModdingDependenciesTo sourceSets.itest
+}
+
+configurations {
+    itestCompileOnly.extendsFrom compileOnly
+    drivers { transitive = false }   // JDBC drivers, shipped as nested files and loaded in isolation
+    sableJar { transitive = false }
+}
+
+dependencies {
+    // Optional integrations. Compile-time only: none of these are needed at runtime.
+    compileOnly 'maven.modrinth:create:UjX6dr61'
+    compileOnly 'maven.modrinth:sophisticated-core:xmJLvIo8'
+    compileOnly 'maven.modrinth:sophisticated-backpacks:vhkbiwCN'
+    compileOnly 'maven.modrinth:curios:8lywiRts'
+    compileOnly 'maven.modrinth:sable:vmXpTRHT'
+    sableJar 'maven.modrinth:sable:vmXpTRHT'
+    compileOnly files(provider { zipTree(configurations.sableJar.singleFile).matching { include 'META-INF/jarjar/sable-companion*.jar' }.files })
+    compileOnly 'net.luckperms:api:5.4'
+
+    drivers 'org.xerial:sqlite-jdbc:3.47.1.0'
+    drivers 'org.duckdb:duckdb_jdbc:2.0.1.0:linux_amd64'   // keep in step with Backend.DUCKDB_VERSION; other platforms are downloaded
+    drivers 'org.mariadb.jdbc:mariadb-java-client:3.5.1'
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.release = 21
+}
+
+processResources {
+    inputs.property 'version', project.version
+    filesMatching('META-INF/neoforge.mods.toml') { expand version: project.version }
+    from('lang') { into 'coreprotect_lang' }
+    from('LICENSE')
+    from(configurations.drivers) {
+        into 'coreprotect_drivers'
+        rename { it.startsWith('sqlite') ? 'sqlite.driver' : it.startsWith('duckdb') ? 'duckdb.driver' : 'mysql.driver' }
+    }
+}
+
+tasks.register('itestJar', Jar) {
+    archiveClassifier = 'itest'
+    from sourceSets.itest.output
+}

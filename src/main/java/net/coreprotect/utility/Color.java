@@ -1,11 +1,11 @@
 package net.coreprotect.utility;
 
-import org.bukkit.ChatColor;
+import net.coreprotect.neoforge.ChatColor;
 
 public final class Color {
 
     // we define our own constants here to eliminate string concatenation
-    // javadoc taken from org.bukkit.ChatColor
+    // javadoc taken from net.coreprotect.neoforge.ChatColor
 
     /**
      * Represents black.

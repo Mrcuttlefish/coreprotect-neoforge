@@ -4,7 +4,7 @@ import java.util.EnumMap;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
-import org.bukkit.ChatColor;
+import net.coreprotect.neoforge.ChatColor;
 
 public class Language {
 

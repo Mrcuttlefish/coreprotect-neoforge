@@ -1,0 +1,23 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "net.coreprotect.neoforge.mixin",
+  "plugin": "net.coreprotect.neoforge.mixin.Plugin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [
+    "BlockCapabilityMixin",
+    "BlockEntityTickMixin",
+    "CommandsMixin",
+    "ConnectionMixin",
+    "HopperMixin",
+    "LevelChunkMixin",
+    "LevelMixin",
+    "MinecraftServerMixin",
+    "PistonMixin",
+    "ServerLevelMixin",
+    "ServerPlayerMixin",
+    "create.ContraptionMixin",
+    "sable.AssemblyMixin"
+  ],
+  "injectors": { "defaultRequire": 1 }
+}

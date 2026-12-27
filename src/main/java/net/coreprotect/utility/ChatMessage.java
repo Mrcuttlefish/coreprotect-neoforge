@@ -1,6 +1,6 @@
 package net.coreprotect.utility;
 
-import org.bukkit.ChatColor;
+import net.coreprotect.neoforge.ChatColor;
 
 public class ChatMessage {
 
