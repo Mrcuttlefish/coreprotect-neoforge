@@ -24,4 +24,5 @@ jobs:
           name: coreprotect-neoforge
           path: |
             build/libs/*.jar
+            client/build/libs/*.jar
             !build/libs/*-itest.jar

@@ -1,0 +1,26 @@
+modLoader = "javafml"
+loaderVersion = "[4,)"
+license = "Artistic-2.0"
+issueTrackerURL = "https://github.com/Mrcuttlefish/coreprotect-neoforge/issues"
+
+[[mods]]
+modId = "coreprotect_client"
+version = "${version}"
+displayName = "CoreProtect GUI (Unofficial)"
+displayURL = "https://github.com/Mrcuttlefish/coreprotect-neoforge"
+authors = "CuttleCorp"
+description = '''Optional client addon for servers running CoreProtect for NeoForge (Unofficial). Search the logs, see them in the world and roll back from a screen. The server decides what you may do. Not affiliated with or supported by CoreProtect's authors.'''
+
+[[dependencies.coreprotect_client]]
+modId = "neoforge"
+type = "required"
+versionRange = "[21.1.200,)"
+ordering = "NONE"
+side = "CLIENT"
+
+[[dependencies.coreprotect_client]]
+modId = "minecraft"
+type = "required"
+versionRange = "[1.21.1]"
+ordering = "NONE"
+side = "CLIENT"

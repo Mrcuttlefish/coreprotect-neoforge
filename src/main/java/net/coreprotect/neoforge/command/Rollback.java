@@ -20,6 +20,7 @@ import java.util.stream.Collectors;
 import net.coreprotect.language.Phrase;
 import net.coreprotect.language.Selector;
 import net.coreprotect.neoforge.CoreProtectNeo;
+import net.coreprotect.neoforge.Perms;
 import net.coreprotect.neoforge.Settings;
 import net.coreprotect.neoforge.compat.CuriosCompat;
 import net.coreprotect.neoforge.compat.Mods;
@@ -33,6 +34,7 @@ import net.coreprotect.neoforge.track.Loc;
 import net.coreprotect.neoforge.track.Moves;
 import net.coreprotect.neoforge.track.States;
 import net.coreprotect.neoforge.track.Tracker;
+import net.coreprotect.protocol.Packets.Message;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
@@ -148,6 +150,9 @@ public final class Rollback {
             Text.send(source, Phrase.NO_ROLLBACK, Selector.SECOND);
             return;
         }
+        if (!allowed(source, last.restore)) {
+            return;
+        }
         begin(new Rollback(source, last.query, !last.restore, false, last.applied));
     }
 
@@ -157,13 +162,36 @@ public final class Rollback {
             Text.send(source, Phrase.NO_ROLLBACK, Selector.FIRST);
             return;
         }
+        if (!allowed(source, p.restore)) {
+            cancel(source, p);
+            return;
+        }
         begin(new Rollback(source, p.query, p.restore, false, null));
     }
 
     static void cancel(CommandSourceStack source) {
         Preview p = source.getEntity() == null ? null : PREVIEWS.remove(source.getEntity().getUUID());
-        if (p == null || !(source.getEntity() instanceof ServerPlayer player)) {
+        if (p == null) {
             Text.send(source, Phrase.NO_ROLLBACK, Selector.FIRST);
+            return;
+        }
+        cancel(source, p);
+        Text.send(source, Phrase.PREVIEW_CANCELLED);
+        Text.state(source, Message.State.STOPPED);
+    }
+
+    /** Whoever lost a permission since must not finish with it. */
+    private static boolean allowed(CommandSourceStack source, boolean restore) {
+        if (Perms.has(source, restore ? "restore" : "rollback")) {
+            return true;
+        }
+        Text.send(source, Phrase.NO_PERMISSION);
+        Text.state(source, Message.State.STOPPED);
+        return false;
+    }
+
+    private static void cancel(CommandSourceStack source, Preview p) {
+        if (!(source.getEntity() instanceof ServerPlayer player)) {
             return;
         }
         for (Site s : p.sites) {
@@ -173,7 +201,6 @@ public final class Rollback {
                 player.connection.send(new ClientboundBlockUpdatePacket(pos, level.getBlockState(pos)));
             }
         }
-        Text.send(source, Phrase.PREVIEW_CANCELLED);
     }
 
     public static void reset() {
@@ -188,6 +215,7 @@ public final class Rollback {
 
     private static void begin(Rollback r) {
         if (current != null) {
+            Text.state(r.source, Message.State.STOPPED);
             Text.send(r.source, Phrase.ROLLBACK_IN_PROGRESS);
             return;
         }
@@ -205,6 +233,7 @@ public final class Rollback {
             }
             if (error != null) {
                 CoreProtectNeo.LOG.error("Rollback failed", error);
+                Text.state(r.source, Message.State.STOPPED);
                 Text.send(r.source, Phrase.ROLLBACK_FAILED, r.restore ? "Restore" : "Rollback", String.valueOf(error.getMessage()));
                 current = null;
                 return;
@@ -281,6 +310,7 @@ public final class Rollback {
         }
         catch (RuntimeException e) {
             CoreProtectNeo.LOG.error("Rollback stopped", e);
+            Text.state(r.source, Message.State.CHANGED);
             Text.send(r.source, Phrase.ROLLBACK_FAILED, r.restore ? "Restore" : "Rollback", String.valueOf(e));
             r.saveMarkers();
             current = null;
@@ -748,7 +778,10 @@ public final class Rollback {
         query.flags.remove("#preview");
         current = null;
         report();
-        Text.send(source, "Only you can see this. Use /co apply to do it, or /co cancel.");
+        Text.state(source, Message.State.PREVIEW);
+        if (!(source.source instanceof GuiSource)) { // the GUI has buttons for it
+            Text.send(source, "Only you can see this. Use /co apply to do it, or /co cancel.");
+        }
     }
 
     private void saveMarkers() {
@@ -783,6 +816,7 @@ public final class Rollback {
         unsorted = null;
         sites.clear();
         report();
+        Text.state(source, Message.State.CHANGED);
     }
 
     private void report() {

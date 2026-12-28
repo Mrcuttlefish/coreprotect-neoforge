@@ -145,6 +145,7 @@ class Scenarios extends Harness {
             if (System.getenv("ITEST_CRASH") != null) {
                 scenario("crash", this::crash);
             }
+            scenario("gui: permissions", () -> new GuiTests(this, owner, thief).run(area()));
             scenario("lookup and other commands run", this::commands);
             scenario("damage left for after the restart", this::beforeRestart);
         }

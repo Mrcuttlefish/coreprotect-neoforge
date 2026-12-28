@@ -2,6 +2,9 @@ package net.coreprotect.neoforge;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Set;
+import java.util.TreeSet;
+import java.util.stream.Collectors;
 
 import net.coreprotect.neoforge.compat.LuckPermsCompat;
 import net.minecraft.commands.CommandSourceStack;
@@ -23,6 +26,15 @@ public final class Perms {
         }
     }
 
+    /** Finer nodes such as coreprotect.lookup.chat. They follow coreprotect.lookup unless set themselves, so they are mostly useful to deny one kind. */
+    private static final String[] LOOKUPS = { "block", "chat", "click", "command", "container", "inventory", "item", "kill", "near", "session", "sign", "spawn" };
+
+    static {
+        for (String n : LOOKUPS) {
+            NODES.put("lookup." + n, new PermissionNode<>("coreprotect", "lookup." + n, PermissionTypes.BOOLEAN, (player, uuid, ctx) -> player != null && has(player, "lookup")));
+        }
+    }
+
     private Perms() {
     }
 
@@ -37,6 +49,11 @@ public final class Perms {
         return has(player, node);
     }
 
+    /** @return every node the player holds */
+    public static Set<String> all(ServerPlayer player) {
+        return NODES.keySet().stream().filter(n -> has(player, n)).collect(Collectors.toCollection(TreeSet::new));
+    }
+
     public static boolean has(ServerPlayer player, String node) {
         // LuckPerms is asked directly, so nodes work even with its NeoForge permission handler turned off.
         if (ModList.get().isLoaded("luckperms")) {
@@ -49,7 +66,7 @@ public final class Perms {
             return PermissionAPI.getPermission(player, NODES.get(node));
         }
         catch (RuntimeException e) {
-            return player.hasPermissions(3);
+            return node.startsWith("lookup.") ? has(player, "lookup") : player.hasPermissions(3);
         }
     }
 }

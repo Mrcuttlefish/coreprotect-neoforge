@@ -5,3 +5,6 @@ pluginManagement {
     }
 }
 rootProject.name = 'coreprotect-neoforge'
+
+include 'protocol' // the packets, nested in both jars
+include 'client'   // the optional GUI

@@ -51,7 +51,7 @@ public final class CoCommand {
 
     private static final List<String> SUBCOMMAND_NODES = List.of("inspect", "lookup", "rollback", "restore", "teleport", "purge", "reload", "status", "help");
 
-    private static int run(CommandSourceStack source, String line) {
+    public static int run(CommandSourceStack source, String line) {
         String[] args = line.trim().split("\\s+");
         String sub = args[0].toLowerCase(Locale.ROOT);
         String node = switch (sub) {
@@ -59,18 +59,19 @@ public final class CoCommand {
             case "l", "lookup", "page", "near" -> "lookup";
             case "rb", "rollback", "ro" -> "rollback";
             case "rs", "restore", "re" -> "restore";
-            case "undo", "apply", "cancel" -> "rollback";
+            // These finish what was started with a rollback or a restore. Rollback checks for the one it was, and drops the preview if it is gone.
+            case "undo", "apply", "cancel" -> null;
             case "purge", "migrate-db" -> "purge";
             case "reload" -> "reload";
             case "status", "stats", "version" -> "status";
             case "tp", "teleport" -> "teleport";
             default -> "help";
         };
-        if (!Perms.has(source, node)) {
+        if (node != null && !Perms.has(source, node)) {
             Text.send(source, Phrase.NO_PERMISSION);
             return 0;
         }
-        if (!Db.INSTANCE.isRunning() && !node.equals("help") && !node.equals("status")) {
+        if (!Db.INSTANCE.isRunning() && !"help".equals(node) && !"status".equals(node)) {
             Text.send(source, Phrase.CORE_NOT_READY);
             return 0;
         }
@@ -84,7 +85,13 @@ public final class CoCommand {
                     Text.send(source, Phrase.INSPECTOR_TOGGLED, Inspector.toggle(player) ? Selector.FIRST : Selector.SECOND);
                 }
                 case "l", "lookup", "page" -> lookup(source, args);
-                case "near" -> lookup(source, new String[] { "lookup", "r:5" });
+                case "near" -> {
+                    if (!Perms.has(source, "lookup.near")) {
+                        Text.send(source, Phrase.NO_PERMISSION);
+                        return 0;
+                    }
+                    lookup(source, new String[] { "lookup", "r:5" });
+                }
                 case "rb", "rollback", "ro" -> rollback(source, args, false);
                 case "rs", "restore", "re" -> rollback(source, args, true);
                 case "undo" -> Rollback.undo(source);
@@ -297,7 +304,9 @@ public final class CoCommand {
         else if (word.startsWith("u:")) {
             int comma = word.lastIndexOf(',');
             String head = comma < 0 ? "u:" : typed.substring(start, start + comma + 1);
-            Db.INSTANCE.userNames().forEach(n -> options.add(head + n));
+            if (Perms.has(source, "lookup") || Perms.has(source, "rollback") || Perms.has(source, "restore")) {
+                Db.INSTANCE.userNames().forEach(n -> options.add(head + n));
+            }
         }
         else if (word.startsWith("r:")) {
             options.addAll(List.of("r:10", "r:#global", "r:#ship"));

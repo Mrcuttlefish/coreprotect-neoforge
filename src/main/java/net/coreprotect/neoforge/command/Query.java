@@ -15,6 +15,7 @@ import java.util.stream.Collectors;
 import net.coreprotect.command.parser.TimeParser;
 import net.coreprotect.language.Phrase;
 import net.coreprotect.language.Selector;
+import net.coreprotect.neoforge.Perms;
 import net.coreprotect.neoforge.Settings;
 import net.coreprotect.neoforge.compat.Mods;
 import net.coreprotect.neoforge.compat.SableCompat;
@@ -61,6 +62,8 @@ public final class Query {
     public String users = "";
     public String time = "";
     public String place = "";
+    /** The ship meant by r:#ship. */
+    public String ship;
     long from;
     long to = Integer.MAX_VALUE;
     boolean timed;
@@ -77,7 +80,7 @@ public final class Query {
     }
 
     /** Everything at one block, including where that block was before its ship took off. */
-    static Query at(ServerLevel level, List<BlockPos> positions, Map<Table, Set<Integer>> kinds) {
+    public static Query at(ServerLevel level, List<BlockPos> positions, Map<Table, Set<Integer>> kinds) {
         Query q = new Query();
         q.kinds.putAll(kinds);
         List<Area> areas = new ArrayList<>();
@@ -89,7 +92,7 @@ public final class Query {
         return q;
     }
 
-    static Query parse(CommandSourceStack source, String[] args, Use use) throws Problem {
+    public static Query parse(CommandSourceStack source, String[] args, Use use) throws Problem {
         Query q = new Query();
         String radius = null;
         BlockPos center = BlockPos.containing(source.getPosition());
@@ -131,6 +134,9 @@ public final class Query {
             q.time = parsed.description();
         }
         q.parseActions(actions, use);
+        if (use == Use.LOOKUP) {
+            q.restrict(source, actions != null);
+        }
         q.parseRadius(source, radius, center, use);
         return q;
     }
@@ -271,6 +277,36 @@ public final class Query {
         }
     }
 
+    private static String node(Table t, int action) {
+        return "lookup." + switch (t) {
+            case BLOCK -> action == 2 || action >= 7 ? "click" : "block";
+            case CONTAINER -> "container";
+            case ITEM -> "item";
+            case ENTITY -> action == 4 ? "spawn" : "kill";
+            default -> t.name().toLowerCase(Locale.ROOT); // chat, command, sign, session
+        };
+    }
+
+    /** Takes out what the player may not look up. Asking for it by name is refused; otherwise it is left out silently. */
+    private void restrict(CommandSourceStack source, boolean byName) throws Problem {
+        if (inventory && !Perms.has(source, "lookup.inventory")) {
+            throw new Problem(Phrase.build(Phrase.NO_PERMISSION));
+        }
+        for (Table t : List.copyOf(kinds.keySet())) {
+            Set<Integer> actions = kinds.get(t);
+            boolean removed = actions.isEmpty() ? !Perms.has(source, node(t, 0)) : actions.removeIf(a -> !Perms.has(source, node(t, a)));
+            if (removed && byName) {
+                throw new Problem(Phrase.build(Phrase.NO_PERMISSION));
+            }
+            if (removed && actions.isEmpty()) {
+                kinds.remove(t);
+            }
+        }
+        if (kinds.isEmpty()) {
+            throw new Problem(Phrase.build(Phrase.NO_PERMISSION));
+        }
+    }
+
     private void parseRadius(CommandSourceStack source, String radius, BlockPos center, Use use) throws Problem {
         ServerLevel level = source.getLevel();
         ServerPlayer player = source.getEntity() instanceof ServerPlayer p ? p : null;
@@ -293,8 +329,18 @@ public final class Query {
             place = "#global";
             return;
         }
+        if (radius.startsWith("#ship=")) {
+            // A ship fixed by an earlier search, so that looking elsewhere does not change what is meant.
+            ship = radius.substring(6);
+            Integer wid = Db.INSTANCE.worlds.find(ship);
+            if (!Mods.SABLE || wid == null || !Loc.isShip(ship) || Loc.level(source.getServer(), ship) == null) {
+                throw new Problem(Phrase.build(Phrase.WORLD_NOT_FOUND, ship));
+            }
+            place = "ship " + SableCompat.name(Loc.level(source.getServer(), ship), ship);
+            areas = Moves.withHistory(List.of(new Area(wid, null, Long.MAX_VALUE)));
+            return;
+        }
         if (radius.equals("#ship")) {
-            String ship = null;
             if (Mods.SABLE && player != null) {
                 HitResult hit = player.pick(20, 1, false);
                 ship = SableCompat.shipAt(level, hit.getType() == HitResult.Type.BLOCK ? ((BlockHitResult) hit).getBlockPos() : null, player.position());

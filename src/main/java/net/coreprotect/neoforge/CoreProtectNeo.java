@@ -21,10 +21,12 @@ import net.coreprotect.neoforge.compat.CuriosCompat;
 import net.coreprotect.neoforge.compat.Mods;
 import net.coreprotect.neoforge.compat.SableCompat;
 import net.coreprotect.neoforge.db.Db;
+import net.coreprotect.neoforge.gui.Gui;
 import net.coreprotect.neoforge.track.Automation;
 import net.coreprotect.neoforge.track.Events;
 import net.coreprotect.neoforge.track.Moves;
 import net.coreprotect.neoforge.track.Tracker;
+import net.coreprotect.protocol.Protocol;
 import net.minecraft.world.level.storage.LevelResource;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.IEventBus;
@@ -51,6 +53,9 @@ public final class CoreProtectNeo {
         container.registerConfig(ModConfig.Type.COMMON, Settings.SPEC);
         modBus.addListener((ModConfigEvent.Loading e) -> Settings.refresh());
         modBus.addListener((ModConfigEvent.Reloading e) -> Settings.refresh());
+
+        modBus.addListener(Protocol::register);
+        Protocol.server = Gui::handle;
 
         IEventBus bus = NeoForge.EVENT_BUS;
         Events.register(bus);
@@ -108,6 +113,7 @@ public final class CoreProtectNeo {
         Automation.stop();
         Tracker.stop();
         Rollback.reset();
+        Gui.reset();
         Inspector.reset();
         if (Mods.SABLE) {
             SableCompat.reset();

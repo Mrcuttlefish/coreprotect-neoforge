@@ -11,6 +11,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.CompletableFuture;
 import java.util.stream.Collectors;
 
 import net.coreprotect.language.Phrase;
@@ -39,7 +40,7 @@ public final class Lookup {
     public record Result(Table table, long id, int time, int user, int world, int x, int y, int z, int type, int data, int amount, int action, int rolledBack, Integer source, String message) {
     }
 
-    private record Page(List<Result> rows, long total) {
+    public record Page(List<Result> rows, long total) {
     }
 
     private record Last(Query query, String title, int lines) {
@@ -72,6 +73,12 @@ public final class Lookup {
             }
             print(to, server, title, page, lines, result, none);
         }));
+    }
+
+    /** For the GUI: the same lookup, without printing it. */
+    public static CompletableFuture<Page> run(Query query, int page, int lines) {
+        Automation.flushAll();
+        return Db.INSTANCE.submit(c -> fetch(c, query, (long) (page - 1) * lines, lines));
     }
 
     static void page(CommandSourceStack to, String spec) {

@@ -1,0 +1,45 @@
+plugins {
+    id 'java'
+    id 'net.neoforged.moddev'
+}
+
+group = 'net.coreprotect'
+version = mod_version
+base { archivesName = "coreprotect-client-${minecraft_version}" }
+java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+
+repositories {
+    exclusiveContent {
+        forRepository { maven { url = 'https://api.modrinth.com/maven' } }
+        filter { includeGroup 'maven.modrinth' }
+    }
+    mavenCentral()
+}
+
+neoForge {
+    version = neo_version
+    mods { coreprotect_client { sourceSet sourceSets.main } }
+}
+
+configurations { sableJar { transitive = false } }
+
+dependencies {
+    implementation project(':protocol')
+    jarJar project(':protocol')
+
+    // Optional, to draw highlights on Create Aeronautics ships
+    compileOnly 'maven.modrinth:sable:vmXpTRHT'
+    sableJar 'maven.modrinth:sable:vmXpTRHT'
+    compileOnly files(provider { zipTree(configurations.sableJar.singleFile).matching { include 'META-INF/jarjar/sable-companion*.jar' }.files })
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.release = 21
+}
+
+processResources {
+    inputs.property 'version', project.version
+    filesMatching('META-INF/neoforge.mods.toml') { expand version: project.version }
+    from(rootProject.file('LICENSE'))
+}

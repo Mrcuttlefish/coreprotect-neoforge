@@ -8,6 +8,7 @@ import java.util.UUID;
 
 import net.coreprotect.language.Phrase;
 import net.coreprotect.language.Selector;
+import net.coreprotect.neoforge.Perms;
 import net.coreprotect.neoforge.db.Table;
 import net.coreprotect.neoforge.track.Items;
 import net.minecraft.core.BlockPos;
@@ -53,7 +54,15 @@ public final class Inspector {
     }
 
     private static boolean inspecting(net.minecraft.world.entity.player.Player p) {
-        return p instanceof ServerPlayer && !(p instanceof FakePlayer) && ACTIVE.contains(p.getUUID());
+        if (!(p instanceof ServerPlayer player) || p instanceof FakePlayer || !ACTIVE.contains(p.getUUID())) {
+            return false;
+        }
+        if (!Perms.has(player, "inspect")) {
+            ACTIVE.remove(p.getUUID()); // it was taken away while inspecting
+            Text.send(player.createCommandSourceStack(), Phrase.INSPECTOR_TOGGLED, Selector.SECOND);
+            return false;
+        }
+        return true;
     }
 
     private static void breaking(BlockEvent.BreakEvent event) {
@@ -102,7 +111,7 @@ public final class Inspector {
         player.inventoryMenu.sendAllDataToRemote();
     }
 
-    private static List<BlockPos> halves(BlockPos pos, BlockState state) {
+    public static List<BlockPos> halves(BlockPos pos, BlockState state) {
         if (state.getBlock() instanceof ChestBlock && state.getValue(ChestBlock.TYPE) != ChestType.SINGLE) {
             return List.of(pos, pos.relative(ChestBlock.getConnectedDirection(state)));
         }

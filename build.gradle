@@ -27,11 +27,15 @@ neoForge {
 
 configurations {
     itestCompileOnly.extendsFrom compileOnly
+    itestImplementation.extendsFrom implementation
     drivers { transitive = false }   // JDBC drivers, shipped as nested files and loaded in isolation
     sableJar { transitive = false }
 }
 
 dependencies {
+    implementation project(':protocol')
+    jarJar project(':protocol')
+
     // Optional integrations. Compile-time only: none of these are needed at runtime.
     compileOnly 'maven.modrinth:create:UjX6dr61'
     compileOnly 'maven.modrinth:sophisticated-core:xmJLvIo8'
