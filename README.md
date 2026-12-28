@@ -121,9 +121,9 @@ CoreProtect is by Intelli and its contributors. This version is not a product of
 ## Releasing
 
 1. Set `mod_version` in `gradle.properties` and push it.
-2. Create an annotated tag with the same version, `git tag -a v1.2.0`, and push it. The first line of its message is the release title, the rest the notes.
+2. On the [new release page](https://github.com/Mrcuttlefish/coreprotect-neoforge/releases/new), enter the same version as a new tag, `v1.2.0`, write the notes and publish.
 
-GitHub then builds the jar and publishes the release.
+GitHub then builds the jar and adds it to the release within a few minutes. Pushing an annotated tag works too: its message becomes the title and notes.
 
 ## Testing
 
