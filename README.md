@@ -6,7 +6,7 @@ Server-side only. It adds no blocks, items or network packets, so players do not
 
 ## Install
 
-1. Put the jar in the server's `mods` folder and start the server.
+1. Download the jar from [Releases](https://github.com/Mrcuttlefish/coreprotect-neoforge/releases), put it in the server's `mods` folder and start the server.
 2. Adjust `config/coreprotect_neoforge-common.toml` if you like.
 
 ### Database
@@ -117,6 +117,13 @@ CoreProtect is by Intelli and its contributors. This version is not a product of
 ## Building
 
 `./gradlew build` with Java 21. The jar is in `build/libs`.
+
+## Releasing
+
+1. Set `mod_version` in `gradle.properties` and push it.
+2. Create an annotated tag with the same version, `git tag -a v1.2.0`, and push it. The first line of its message is the release title, the rest the notes.
+
+GitHub then builds the jar and publishes the release.
 
 ## Testing
 
