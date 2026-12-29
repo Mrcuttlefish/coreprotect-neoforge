@@ -37,6 +37,10 @@ jobs:
           distribution: 'temurin'
           cache: 'gradle'
       - run: ./gradlew build
+      - name: Check that both jars are there
+        run: |
+          version="${TAG#v}"
+          ls -l build/libs/coreprotect-neoforge-*-"$version".jar client/build/libs/coreprotect-client-*-"$version".jar
       - name: Publish
         run: |
           if gh release view "$TAG" > /dev/null 2>&1; then

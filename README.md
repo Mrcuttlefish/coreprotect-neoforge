@@ -6,7 +6,14 @@ Players need nothing installed. Staff can add an optional [client addon](#client
 
 ## Install
 
-1. Download `coreprotect-neoforge-….jar` from [Releases](https://github.com/Mrcuttlefish/coreprotect-neoforge/releases), put it in the server's `mods` folder and start the server.
+Each [release](https://github.com/Mrcuttlefish/coreprotect-neoforge/releases) from 1.2.0 on has two jars:
+
+| Jar | Where it goes | |
+| --- | --- | --- |
+| `coreprotect-neoforge-1.21.1-….jar` | The server's `mods` folder | Required. Does all the logging and works alone. |
+| `coreprotect-client-1.21.1-….jar` | The `mods` folder of a staff member's own game | Optional. Adds the [log screen](#client-addon). |
+
+1. Put the server jar in place and start the server. When updating, delete the old jar first; the history is kept.
 2. Adjust `config/coreprotect_neoforge-common.toml` if you like.
 
 ### Database
@@ -65,7 +72,7 @@ LuckPerms is asked directly, so this also works with its NeoForge permission han
 
 ## Client addon
 
-`coreprotect-client-….jar` goes in the `mods` folder of a player's own game, not the server. It is optional for everyone: players without it can join, and it does nothing on servers that do not run this mod (1.2.0 or newer).
+The client jar goes in a player's own game, not on the server. It is optional for everyone: players without it can join, and it does nothing on servers that do not run this mod (1.2.0 or newer).
 
 | | |
 | --- | --- |
@@ -144,7 +151,7 @@ CoreProtect is by Intelli and its contributors. This version is not a product of
 1. Set `mod_version` in `gradle.properties` and push it.
 2. On the [new release page](https://github.com/Mrcuttlefish/coreprotect-neoforge/releases/new), enter the same version as a new tag, `v1.2.0`, write the notes and publish.
 
-GitHub then builds both jars and adds them to the release within a few minutes. Pushing an annotated tag works too: its message becomes the title and notes.
+GitHub then builds the server and client jars and adds both to the release within a few minutes. The run fails if either is missing or the tag does not match `mod_version`. Pushing an annotated tag works too: its message becomes the title and notes.
 
 ## Testing
 
